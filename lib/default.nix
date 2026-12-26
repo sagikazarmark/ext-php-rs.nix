@@ -17,6 +17,7 @@
 */
 {
   lib,
+  buildPackages,
   stdenv,
   newScope,
   symlinkJoin,
@@ -26,19 +27,16 @@
   rustPlatform,
   makeRustPlatform,
   zig,
-  cargo-zigbuild,
-  fetchFromGitHub,
   apple-sdk,
+  portableRustLib ? import ./portable-rust.nix { inherit lib; },
   rustToolchain ? null,
-  # rust-overlay's toolchains, where its overlay is applied (pkgs.rust-bin): portable builds
-  # use its latest stable one when rustToolchain is nixpkgs' Rust.
-  rust-bin ? null,
 }:
 
 lib.makeScope newScope (
   self:
   let
     pie = self.callPackage ./pie.nix { };
+    portable = import ./targets.nix { inherit portableRustLib; };
   in
   {
     /**
@@ -586,10 +584,7 @@ lib.makeScope newScope (
 
       [`mkTarget`](#rustphpplatformmktarget) makes others.
     */
-    targets = import ./targets.nix {
-      inherit lib;
-      inherit (self) mkTarget;
-    };
+    targets = portable.targets;
 
     /**
       Makes a target, for another glibc floor or minimum macOS.
@@ -615,7 +610,7 @@ lib.makeScope newScope (
       ];
       ```
     */
-    mkTarget = import ./mk-target.nix { inherit lib; };
+    mkTarget = portable.mkTarget;
 
     /**
       Makes one PIE archive and its `.sha256` file, from an extension built with a `target`.
@@ -667,20 +662,7 @@ lib.makeScope newScope (
       must then have it. nixpkgs' Rust can't add targets: rust-overlay's latest stable toolchain
       is used instead, if its overlay is applied.
     */
-    rustToolchainFor =
-      let
-        addTarget = toolchain: target: toolchain.override { targets = [ target.rustTarget ]; };
-      in
-      target:
-      if self.rustToolchain ? override && lib.functionArgs self.rustToolchain.override ? targets then
-        addTarget self.rustToolchain target
-      else if self.rustToolchain.nativeOnly or false then
-        if rust-bin != null then
-          addTarget rust-bin.stable.latest.minimal target
-        else
-          throw "ext-php-rs: building for ${target.name} needs a Rust toolchain with its standard library, not nixpkgs' rustc: apply rust-overlay's overlay (pkgs.rust-bin), or set rustToolchain to a rust-overlay toolchain or one with ${target.rustTarget}"
-      else
-        self.rustToolchain;
+    rustToolchainFor = target: self.portableRust.toolchainFor [ target.rustTarget ];
 
     /**
       The `rustPlatform` that native builds use (`buildRustPhpExtension` without a target):
@@ -717,6 +699,25 @@ lib.makeScope newScope (
     inherit zig;
 
     /**
+      The [portable-rust.nix](https://github.com/sagikazarmark/portable-rust.nix) platform
+      used for portable builds, with the scope's Rust and Zig tools.
+    */
+    portableRust =
+      (portableRustLib.makePortableRustPlatform {
+        pkgs = buildPackages;
+        inherit (self) rustPlatform zig;
+        rustToolchain = if self.rustToolchain.nativeOnly or false then null else self.rustToolchain;
+      }).overrideScope
+        (
+          _: _: {
+            inherit (self) cargo-zigbuild;
+            apple-sdk = apple-sdk // {
+              src = self.macosSdk;
+            };
+          }
+        );
+
+    /**
       The libclang bindgen uses in portable builds: that of the LLVM zig is built with, found
       among zig's build inputs. zig's builtin headers (`arm_neon.h`, …) only parse with the same
       clang version.
@@ -732,34 +733,10 @@ lib.makeScope newScope (
       clang.lib or clang;
 
     /**
-      cargo-zigbuild with the scope's zig, at least 0.24, which macOS targets need. nixpkgs has
-      0.23.4, so this builds 0.24.1 until nixpkgs catches up.
+      The cargo-zigbuild package supplied to portable-rust, which selects the scope's zig and
+      upgrades versions older than 0.24 for macOS support.
     */
-    cargo-zigbuild =
-      # 0.24 keeps rustc's -exported_symbols_list file with the flag for zig 0.16 and later
-      # (every cdylib), and gives zig the minimum macOS (MACOSX_DEPLOYMENT_TARGET).
-      let
-        withZig = cargo-zigbuild.override { inherit (self) zig; };
-      in
-      if lib.versionAtLeast withZig.version "0.24" then
-        withZig
-      else
-        withZig.overrideAttrs (
-          finalAttrs: old: {
-            version = "0.24.1";
-            src = fetchFromGitHub {
-              owner = "rust-cross";
-              repo = "cargo-zigbuild";
-              tag = "v${finalAttrs.version}";
-              hash = "sha256-8kwrI0pPCfFoA9tEsle5X/BBtrHFcfw8cMvStHTYaz4=";
-            };
-            cargoHash = "sha256-pq09R4V0o99HvcnddaAkY4/0PUtMXL+BRg/nWvO+/GU=";
-            # A test writes cargo-zigbuild's cache directory, in HOME.
-            preCheck = (old.preCheck or "") + ''
-              export HOME=$(mktemp -d)
-            '';
-          }
-        );
+    cargo-zigbuild = buildPackages.cargo-zigbuild;
 
     /**
       The macOS SDK that macOS targets build with, from any build platform: nixpkgs'

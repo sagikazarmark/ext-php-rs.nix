@@ -14,7 +14,7 @@ let
   example = import ./tests/example.nix { rustPhpPlatform = config.ext-php-rs.lib; };
 in
 {
-  imports = [ ./modules/devenv.nix ];
+  imports = [ inputs.ext-php-rs.devenvModules.default ];
 
   env.LIBCLANG_PATH = "${lib.getLib pkgs.llvmPackages.libclang}/lib";
 

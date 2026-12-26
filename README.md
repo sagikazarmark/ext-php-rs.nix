@@ -14,6 +14,8 @@ Build PHP extensions written in Rust with [ext-php-rs](https://github.com/extphp
   `pie install` looks for on a GitHub release.
 
 It comes as a flake library, an overlay, and a [devenv](https://devenv.sh) module.
+Portable builds use [portable-rust.nix](https://github.com/sagikazarmark/portable-rust.nix)
+to cross-compile and check the module against the target's ABI.
 
 ## Quick start
 

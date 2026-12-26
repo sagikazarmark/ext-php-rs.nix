@@ -2,9 +2,18 @@
   description = "Build PHP extensions written in Rust with ext-php-rs: for nixpkgs' PHP, and cross-compiled for any Linux or macOS as PIE's prebuilt binaries";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.portable-rust = {
+    url = "github:sagikazarmark/portable-rust.nix";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   outputs =
-    { nixpkgs, ... }:
+    {
+      self,
+      nixpkgs,
+      portable-rust,
+      ...
+    }:
     let
       inherit (nixpkgs) lib;
 
@@ -17,7 +26,10 @@
     in
     {
       # Documented in docs/functions.md.
-      lib = import ./lib/flake-lib.nix { inherit lib; };
+      lib = import ./lib/flake-lib.nix {
+        inherit lib;
+        portableRustLib = portable-rust.lib;
+      };
 
       # pkgs.rustPhpPlatform, with nixpkgs' Rust. Portable builds need a toolchain with each
       # target's standard library: apply rust-overlay's overlay too (rust-overlay.overlays.default,
@@ -25,11 +37,11 @@
       # pkgs.rustPhpPlatform.overrideScope (final: prev: { rustToolchain = …; }).
       # pkgs.buildRustPhpExtension is pkgs.rustPhpPlatform.buildRustPhpExtension.
       overlays.default = final: _prev: {
-        rustPhpPlatform = final.callPackage ./lib { };
+        rustPhpPlatform = self.lib.makeRustPhpPlatform { pkgs = final; };
         inherit (final.rustPhpPlatform) buildRustPhpExtension;
       };
 
-      devenvModules.default = ./modules/devenv.nix;
+      devenvModules.default = import ./modules/devenv.nix self.lib;
 
       # nix flake init -t github:sagikazarmark/ext-php-rs.nix
       templates.default = {

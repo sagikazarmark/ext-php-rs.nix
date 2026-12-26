@@ -7,6 +7,7 @@
 # OS and CPU: .github/workflows/ci.yaml does that.
 {
   pkgs,
+  ext-php-rs,
   rustPhpPlatform,
   example,
 }:
@@ -109,6 +110,22 @@ lib.listToAttrs (
   inherit pie;
 
   pie-asset-names = evalTests "pie-asset-names" {
+    testPortableRustTarget = {
+      expr = rustPhpPlatform.pieAssetName (
+        rustPhpPlatform.buildRustPhpExtension (
+          example.args
+          // {
+            php = php84;
+            target = rustPhpPlatform.portableRust.mkTarget {
+              arch = "aarch64";
+              glibc = "2.31";
+            };
+            threadSafety = "zts";
+          }
+        )
+      );
+      expected = "php_hello-0.1.0_php8.4-arm64-linux-glibc-zts.tgz";
+    };
     testAll = {
       expr = lib.sort lib.lessThan (lib.attrNames pie.archives);
       expected = lib.sort lib.lessThan (
@@ -318,6 +335,14 @@ lib.listToAttrs (
         };
         expected = true;
       };
+      testInvalidAllowedLibraries = {
+        expr = evaluates {
+          target = aarch64-linux-musl;
+          threadSafety = "nts";
+          allowedLibraries = "all";
+        };
+        expected = false;
+      };
       testTargetWithoutThreadSafety = {
         expr = evaluates { target = aarch64-linux-musl; };
         expected = false;
@@ -369,7 +394,7 @@ lib.listToAttrs (
       shell = lib.evalModules {
         specialArgs = { inherit pkgs; };
         modules = [
-          ../modules/devenv.nix
+          ext-php-rs.devenvModules.default
           {
             options = {
               languages = {
@@ -755,7 +780,7 @@ lib.listToAttrs (
   # rebuilding PHP.
   php-extensions-overlay =
     let
-      overlay = import ../lib/php-extensions-overlay.nix { inherit lib; } {
+      overlay = ext-php-rs.lib.mkPhpExtensionsOverlay {
         extensions =
           { php, rustPhpPlatform, ... }:
           {
@@ -826,7 +851,7 @@ lib.listToAttrs (
   # without a warning (an extension built for PHP without thread safety doesn't load).
   php-extensions-overlay-zts =
     let
-      overlay = import ../lib/php-extensions-overlay.nix { inherit lib; } {
+      overlay = ext-php-rs.lib.mkPhpExtensionsOverlay {
         extensions = [ example.args ];
       };
       withOverlay = pkgs.appendOverlays [ overlay ];
