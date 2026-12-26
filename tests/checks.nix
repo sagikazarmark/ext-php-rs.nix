@@ -335,6 +335,29 @@ lib.listToAttrs (
         };
         expected = true;
       };
+      testTargetPnameOverride =
+        let
+          # Exercise the defaults rather than the name from composer.json.
+          portable =
+            pname:
+            rustPhpPlatform.buildRustPhpExtension (
+              removeAttrs example.args [
+                "extensionName"
+                "libName"
+              ]
+              // {
+                inherit pname;
+                php = php84;
+                target = aarch64-linux-musl;
+                threadSafety = "nts";
+              }
+            );
+          renamed = (portable "old-name").overrideAttrs { inherit (example.args) pname; };
+        in
+        {
+          expr = renamed.drvPath;
+          expected = (portable example.args.pname).drvPath;
+        };
       testInvalidAllowedLibraries = {
         expr = evaluates {
           target = aarch64-linux-musl;

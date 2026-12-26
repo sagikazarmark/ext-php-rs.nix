@@ -50,8 +50,7 @@ lib.extendMkDerivation {
       target ? null,
       # Thread safety, "nts" or "zts", for a target only (otherwise `php`'s own).
       threadSafety ? null,
-      # portable-rust validates the install path before finalAttrs is available.
-      cargoPackage ? if target == null then finalAttrs.pname else args.pname,
+      cargoPackage ? finalAttrs.pname,
       # The PHP module name, as `extension=` loads it.
       extensionName ? cargoPackage,
       # The cdylib's name ([lib] name in Cargo.toml).
