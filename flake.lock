@@ -24,11 +24,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798270149,
-        "narHash": "sha256-Sswb1ocqjbXGJ1+pBSt0XNZpwrw5Ma02q/8726YYeXw=",
+        "lastModified": 1798272712,
+        "narHash": "sha256-+B1J6iW3buwtpvBOtIIURoMJijySgozP0ZZRwSyR0is=",
         "owner": "sagikazarmark",
         "repo": "portable-rust.nix",
-        "rev": "ca745ba94bf551188187938cbee7be36db7e7274",
+        "rev": "42151597d808d02c047b15cb5c9356f974f97844",
         "type": "github"
       },
       "original": {
