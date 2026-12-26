@@ -3,7 +3,7 @@
 #
 # `devenv build outputs.docs` builds it, `update-docs` copies it into docs/, and the `docs`
 # check fails if the copies in docs/ are out of date.
-{ pkgs }:
+{ pkgs, ext-php-rs }:
 
 let
   inherit (pkgs) lib;
@@ -12,7 +12,7 @@ let
   # defaultText, so they aren't evaluated.
   devenvModule = lib.evalModules {
     modules = [
-      ../modules/devenv.nix
+      ext-php-rs.devenvModules.default
       {
         _module.check = false;
         _module.args.pkgs = pkgs;

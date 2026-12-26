@@ -60,7 +60,7 @@ let
     hello = example.tests;
   };
   archives = [ example-pie ] ++ map rustPhpPlatform.mkPieArchive realWorld.portableBuilds;
-  docs = import ../docs/generate.nix { inherit pkgs; };
+  docs = import ../docs/generate.nix { inherit pkgs ext-php-rs; };
 in
 {
   example = example.build php84;
@@ -82,7 +82,14 @@ in
   '';
 
   checks =
-    import ./checks.nix { inherit pkgs rustPhpPlatform example; }
+    import ./checks.nix {
+      inherit
+        pkgs
+        rustPhpPlatform
+        example
+        ext-php-rs
+        ;
+    }
     // realWorld.checks
     // (
       let

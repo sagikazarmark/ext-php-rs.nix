@@ -19,9 +19,11 @@ let
     extension:
     let
       inherit (extension) target;
+      # A target supplied directly by portable-rust has no PIE metadata.
+      pieArch = target.pieArch or targets.${target.name}.pieArch;
     in
     assert lib.assertMsg (target != null) "pieAssetName: ${extension.name} is not built for a target";
-    "php_${extension.extensionName}-${extension.version}_php${lib.versions.majorMinor extension.phpVersion}-${target.pieArch}-${target.os}-${target.libc}-${extension.threadSafety}.tgz";
+    "php_${extension.extensionName}-${extension.version}_php${lib.versions.majorMinor extension.phpVersion}-${pieArch}-${target.os}-${target.libc}-${extension.threadSafety}.tgz";
 
   # One archive and its .sha256 file, from a module built with a target.
   mkPieArchive =

@@ -35,6 +35,7 @@ devenv module as `config.ext-php-rs.lib`.
   - [`rustPhpPlatform.rustToolchain`](#rustphpplatformrusttoolchain)
   - [`rustPhpPlatform.rustToolchainFor`](#rustphpplatformrusttoolchainfor)
   - [`rustPhpPlatform.rustPlatform`](#rustphpplatformrustplatform)
+  - [`rustPhpPlatform.portableRust`](#rustphpplatformportablerust)
   - [`rustPhpPlatform.zigLibclang`](#rustphpplatformziglibclang)
   - [`rustPhpPlatform.cargo-zigbuild`](#rustphpplatformcargo-zigbuild)
   - [`rustPhpPlatform.macosSdk`](#rustphpplatformmacossdk)
@@ -742,6 +743,11 @@ is used instead, if its overlay is applied.
 The `rustPlatform` that native builds use (`buildRustPhpExtension` without a target):
 nixpkgs' for nixpkgs' Rust, otherwise `makeRustPlatform` with `rustToolchain`.
 
+### `rustPhpPlatform.portableRust`
+
+The [portable-rust.nix](https://github.com/sagikazarmark/portable-rust.nix) platform
+used for portable builds, with the scope's Rust and Zig tools.
+
 ### `rustPhpPlatform.zigLibclang`
 
 The libclang bindgen uses in portable builds: that of the LLVM zig is built with, found
@@ -750,8 +756,8 @@ clang version.
 
 ### `rustPhpPlatform.cargo-zigbuild`
 
-cargo-zigbuild with the scope's zig, at least 0.24, which macOS targets need. nixpkgs has
-0.23.4, so this builds 0.24.1 until nixpkgs catches up.
+The cargo-zigbuild package supplied to portable-rust, which selects the scope's zig and
+upgrades versions older than 0.24 for macOS support.
 
 ### `rustPhpPlatform.macosSdk`
 

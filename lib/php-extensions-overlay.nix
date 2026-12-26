@@ -1,5 +1,5 @@
 # Documented at mkPhpExtensionsOverlay in lib/flake-lib.nix (docs/functions.md).
-{ lib }:
+{ lib, portableRustLib }:
 
 {
   # buildRustPhpExtension's arguments (without php) for each extension, added by its name
@@ -7,7 +7,7 @@
   # { pkgs, php, rustPhpPlatform } to an attribute set of extensions built against `php`.
   extensions,
   # The rustPhpPlatform to build them with, from the package set: nixpkgs' Rust by default.
-  rustPhpPlatform ? pkgs: pkgs.callPackage ./. { },
+  rustPhpPlatform ? pkgs: pkgs.callPackage ./. { inherit portableRustLib; },
 }:
 
 final: prev:

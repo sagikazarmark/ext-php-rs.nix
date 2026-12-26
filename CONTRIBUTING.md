@@ -1,6 +1,6 @@
 # Contributing
 
-The flake has the library only, and its one input is nixpkgs. The tests and the development
+The library flake takes nixpkgs and portable-rust.nix as inputs. The tests and the development
 environment are devenv's ([`devenv.nix`](devenv.nix)). devenv takes this flake as an input
 (`git+file:.` in [`devenv.yaml`](devenv.yaml), so git-tracked files only, as with flakes) and
 follows its nixpkgs, so what CI builds and caches is what projects using the flake build.
@@ -65,8 +65,7 @@ After changing either, run `update-docs` and commit the result: the `docs` check
   `collectExtensions`' filters (evaluated only). `mkExtensionInputs`' closure: each extension's
   PHP headers and the Cargo dependencies, without evaluating the source.
 - `buildRustPackage`'s build options (`buildAndTestSubdir`, `buildType`, `buildNoDefaultFeatures`,
-  `buildFeatures`) in a native and a portable build, each loaded into PHP: a portable build passes
-  them to `cargo zigbuild` itself.
+  `buildFeatures`) in a native and a portable build, each loaded into PHP.
 - The devenv module's outputs.
 - Each build's `inputDerivation` (everything it builds with, without building it): a portable
   build's has the PHP headers and zig's libclang, a native build's PHP's `dev` output, and

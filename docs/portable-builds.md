@@ -42,8 +42,10 @@ either, uses one with that PHP's own headers.
 
 ## Compiling and linking
 
-Builds use `cargo zigbuild`, against the target's glibc floor (default 2.28), musl, or minimum
-macOS (default 11.0).
+[portable-rust.nix](https://github.com/sagikazarmark/portable-rust.nix) builds the extension
+as a Rust `cdylib` using `cargo zigbuild`, against the target's glibc floor (default 2.28),
+musl, or minimum macOS (default 11.0). You can use its targets directly, or use this
+flake's `targets` and `mkTarget`, which add the CPU name PIE expects.
 
 bindgen uses the libclang of zig's own LLVM, because zig's builtin headers (`arm_neon.h`, …) only
 parse with the same clang version. The scope finds it among zig's build inputs, so any zig from
@@ -74,13 +76,17 @@ the build's path.
 This needs cargo-zigbuild 0.24 or later, which keeps rustc's `-exported_symbols_list` file with
 the flag for zig 0.16 and later ([#479](https://github.com/rust-cross/cargo-zigbuild/issues/479)),
 and gives zig the minimum macOS from `MACOSX_DEPLOYMENT_TARGET`
-([#488](https://github.com/rust-cross/cargo-zigbuild/issues/488)). nixpkgs has 0.23.4, so the
-scope builds 0.24.1 until it catches up.
+([#488](https://github.com/rust-cross/cargo-zigbuild/issues/488)). When nixpkgs has an older
+version, portable-rust builds 0.24.1.
 
 ## Checking
 
-A module built for another platform can't be loaded where it's built, so its install check reads
-it instead: the shared libraries it needs, its glibc symbol versions, or its minimum macOS.
+For release builds, portable-rust strips debug information, renews the ad hoc signature on
+macOS modules, and rejects outputs with Nix store references. Debug builds retain their
+debug information.
+
+The install check inspects the installed module's architecture, shared libraries, and glibc
+symbol versions or minimum macOS. This works even when the module can't run on the build host.
 
 Where the build machine's PHP is of the module's platform (the x86_64 glibc NTS modules on an
 x86_64 Linux, the arm64 macOS NTS ones on a Mac), the check loads it too. CI loads the others on
@@ -117,7 +123,6 @@ generated from the image's `/usr/local/include/php`.
 - Modules are built against nixpkgs' PHP patch release. A module loads into later patch releases
   of the same minor, and into earlier ones as long as it uses no function added since. Debug
   builds reference every bound function, so they need at least that patch release.
-- Until nixpkgs has cargo-zigbuild 0.24, the scope builds it from source, once.
 - PIE archives are for Linux and macOS: PIE on Windows wants DLLs.
 - Portable builds run bindgen with zig's libclang, which old bindgen releases may misread:
   [kcs/lopdf](https://packagist.org/packages/kcs/lopdf) 0.1.0 (ext-php-rs 0.13.1, bindgen 0.68.1)

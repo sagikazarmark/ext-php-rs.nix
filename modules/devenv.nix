@@ -7,6 +7,7 @@
 #     args = { pname = "hello"; version = "0.1.0"; src = ./.; cargoLock.lockFile = ./Cargo.lock; };
 #     pie.enable = true; # outputs.hello-pie: every target for languages.php's PHP
 #   };
+extPhpRs:
 {
   lib,
   pkgs,
@@ -17,7 +18,7 @@
 let
   cfg = config.ext-php-rs;
   shell = config;
-  targets = import ../lib/targets.nix { inherit lib; };
+  inherit (extPhpRs) targets;
 
   extensionModule =
     { name, config, ... }:
@@ -155,7 +156,10 @@ in
   };
 
   config = {
-    ext-php-rs.lib = pkgs.callPackage ../lib { inherit (cfg) rustToolchain zig; };
+    ext-php-rs.lib = extPhpRs.makeRustPhpPlatform {
+      inherit pkgs;
+      inherit (cfg) rustToolchain zig;
+    };
 
     outputs = lib.mkMerge (
       lib.mapAttrsToList (

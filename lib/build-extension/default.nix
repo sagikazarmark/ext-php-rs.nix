@@ -18,13 +18,7 @@
 #   setupEnv                     the variables that point at the PHP and libclang to build
 #                                with, which a setup hook sets (../setup-env-hook.nix)
 #   canLoadIntoPhp               whether the install check loads the module into `php`
-# and optionally (empty by default):
-#   env                          joined with the package's own
-#   rustflags                    rustflags the module needs on that platform
-#   preBuild                     runs before the rustflags are set, and the package's preBuild
-#   defaults                     derivation arguments, each one unless the package sets it
-#   installCheck, nativeInstallCheckInputs
-#                                checks of the module before it is loaded
+#   extendDrvArgs                portable-rust's build arguments for a portable cdylib
 {
   lib,
   callPackage,
@@ -66,22 +60,30 @@ lib.extendMkDerivation {
       # Shared libraries the module may need, for a target only: by default its C library's.
       allowedLibraries ? null,
       nativeBuildInputs ? [ ],
-      nativeInstallCheckInputs ? [ ],
       passthru ? { },
       ...
     }@args:
     let
-      module = "$out/lib/php/extensions/${extensionName}.so";
+      installPath = "lib/php/extensions/${extensionName}.so";
+      module = "$out/${installPath}";
       build = (if target == null then forNixpkgs else forPortable) {
         inherit
           php
           target
           threadSafety
-          extensionName
-          module
           allowedLibraries
           ;
       };
+      portable =
+        if target == null then
+          { }
+        else
+          build.extendDrvArgs finalAttrs (
+            args
+            // {
+              inherit installPath cargoPackage libName;
+            }
+          );
       profileDir =
         if
           lib.elem buildType [
@@ -109,46 +111,52 @@ lib.extendMkDerivation {
         # Its name, instead of the path of the build.
         "-C"
         "link-arg=-Wl,-install_name,${extensionName}.so"
-      ]
-      ++ build.rustflags or [ ];
+      ];
     in
-    # The build's defaults (buildPhase, …), where the package sets none.
-    lib.mapAttrs (name: value: args.${name} or value) (build.defaults or { })
+    portable
     // {
       # php-<pname>-<version>, as nixpkgs names its PHP extensions (buildPecl, mkExtension).
       # pname itself stays the Cargo package's name.
       name = args.name or "php-${finalAttrs.pname}-${finalAttrs.version}";
 
-      nativeBuildInputs = [ setupEnvHook ] ++ build.nativeBuildInputs ++ nativeBuildInputs;
-
-      cargoBuildFlags = [
-        "--package"
-        cargoPackage
+      nativeBuildInputs = [
+        setupEnvHook
       ]
-      ++ cargoBuildFlags;
+      ++ build.nativeBuildInputs
+      ++ (portable.nativeBuildInputs or nativeBuildInputs);
 
-      env = build.env or { } // args.env or { };
+      cargoBuildFlags =
+        lib.optionals (target == null) [
+          "--package"
+          cargoPackage
+        ]
+        ++ cargoBuildFlags;
 
       # The target's rustflags, given to Cargo with --config: they join the project's own
       # (.cargo/config.toml), which RUSTFLAGS would replace. Where RUSTFLAGS is set (by
       # buildRustPackage for a debug build on macOS, for one), they join it instead.
-      preBuild =
-        build.preBuild or ""
-        + ''
-          extPhpRsRustflags=(${lib.concatMapStringsSep " " (flag: ''"${flag}"'') rustflags})
-          if [ -n "''${RUSTFLAGS-}" ]; then
-            export RUSTFLAGS="$RUSTFLAGS ''${extPhpRsRustflags[*]}"
-          else
-            extPhpRsConfig=$(printf '"%s",' "''${extPhpRsRustflags[@]}")
-            extPhpRsConfig="--config=target.${build.rustTarget}.rustflags=[''${extPhpRsConfig%,}]"
-            if [[ "$(declare -p cargoBuildFlags 2>/dev/null)" == "declare -a"* ]]; then
-              cargoBuildFlags+=("$extPhpRsConfig")
-            else
-              cargoBuildFlags="''${cargoBuildFlags-} $extPhpRsConfig"
+      preBuild = ''
+        extPhpRsRustflags=(${lib.concatMapStringsSep " " (flag: ''"${flag}"'') rustflags})
+        if [[ -v CARGO_ENCODED_RUSTFLAGS ]]; then
+          for flag in "''${extPhpRsRustflags[@]}"; do
+            if [[ -n $CARGO_ENCODED_RUSTFLAGS ]]; then
+              CARGO_ENCODED_RUSTFLAGS+=$'\x1f'
             fi
+            export CARGO_ENCODED_RUSTFLAGS+="$flag"
+          done
+        elif [[ -v RUSTFLAGS ]]; then
+          export RUSTFLAGS="$RUSTFLAGS ''${extPhpRsRustflags[*]}"
+        else
+          extPhpRsConfig=$(printf '"%s",' "''${extPhpRsRustflags[@]}")
+          extPhpRsConfig="--config=target.${build.rustTarget}.rustflags=[''${extPhpRsConfig%,}]"
+          if [[ "$(declare -p cargoBuildFlags 2>/dev/null)" == "declare -a"* ]]; then
+            cargoBuildFlags+=("$extPhpRsConfig")
+          else
+            cargoBuildFlags="''${cargoBuildFlags-} $extPhpRsConfig"
           fi
-        ''
-        + args.preBuild or "";
+        fi
+      ''
+      + args.preBuild or "";
 
       installPhase =
         args.installPhase or ''
@@ -169,13 +177,11 @@ lib.extendMkDerivation {
       doCheck = args.doCheck or false;
 
       doInstallCheck = args.doInstallCheck or true;
-      nativeInstallCheckInputs = build.nativeInstallCheckInputs or [ ] ++ nativeInstallCheckInputs;
       installCheckPhase =
         args.installCheckPhase or (
           ''
             runHook preInstallCheck
           ''
-          + build.installCheck or ""
           + lib.optionalString build.canLoadIntoPhp ''
             ${lib.getExe php} -n -d extension=${module} \
               -r 'exit(extension_loaded("${extensionName}") ? 0 : 1);'
@@ -190,6 +196,6 @@ lib.extendMkDerivation {
         inherit extensionName target;
         phpVersion = (php.unwrapped or php).version;
       }
-      // passthru;
+      // (portable.passthru or passthru);
     };
 }

@@ -2,8 +2,13 @@
   The flake's `lib` output: functions that don't need a package set, and `makeRustPhpPlatform`,
   which makes the [`rustPhpPlatform` scope](#rustphpplatform) for one.
 */
-{ lib }:
-
+{
+  lib,
+  portableRustLib ? import ./portable-rust.nix { inherit lib; },
+}:
+let
+  portable = import ./targets.nix { inherit portableRustLib; };
+in
 {
   /**
     Makes the [`rustPhpPlatform` scope](#rustphpplatform) for a package set: the same as
@@ -27,18 +32,20 @@
     };
     ```
   */
-  makeRustPhpPlatform = { pkgs, ... }@args: pkgs.callPackage ./. (lib.removeAttrs args [ "pkgs" ]);
+  makeRustPhpPlatform =
+    { pkgs, ... }@args:
+    pkgs.callPackage ./. ({ inherit portableRustLib; } // lib.removeAttrs args [ "pkgs" ]);
 
   /**
     The common targets: the same as
     [`rustPhpPlatform.targets`](#rustphpplatformtargets).
   */
-  targets = import ./targets.nix { inherit lib; };
+  targets = portable.targets;
 
   /**
     Makes a target: the same as [`rustPhpPlatform.mkTarget`](#rustphpplatformmktarget).
   */
-  mkTarget = import ./mk-target.nix { inherit lib; };
+  mkTarget = portable.mkTarget;
 
   /**
     Reads `buildRustPhpExtension`'s arguments from a project's files: the same as
@@ -91,5 +98,5 @@
     };
     ```
   */
-  mkPhpExtensionsOverlay = import ./php-extensions-overlay.nix { inherit lib; };
+  mkPhpExtensionsOverlay = import ./php-extensions-overlay.nix { inherit lib portableRustLib; };
 }
