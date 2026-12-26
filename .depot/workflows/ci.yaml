@@ -50,6 +50,7 @@ jobs:
       - name: Set up devenv
         uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
         with:
+          devenv-version: "2.4.0"
           cachix-cache: ext-php-rs
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           cachix-skip-push: ${{ github.event_name == 'pull_request' }}
@@ -86,6 +87,7 @@ jobs:
       - name: Set up devenv
         uses: sagikazarmark/setup-devenv@c36f9e57ca50ee1a6dad1a05a1a684e321f8096a # v0.3.0
         with:
+          devenv-version: "2.4.0"
           cachix-cache: ext-php-rs
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           cachix-skip-push: ${{ github.event_name == 'pull_request' }}
