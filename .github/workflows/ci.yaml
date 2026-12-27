@@ -36,8 +36,8 @@ jobs:
       - name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
         with:
-          cachix-cache: ext-php-rs
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          cachix-cache: ${{ vars.CACHIX_CACHE }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
           cachix-skip-push: ${{ github.event_name == 'pull_request' }}
 
       - name: Build
@@ -72,8 +72,8 @@ jobs:
       - name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
         with:
-          cachix-cache: ext-php-rs
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          cachix-cache: ${{ vars.CACHIX_CACHE }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
           cachix-skip-push: ${{ github.event_name == 'pull_request' }}
 
       # The flake's outputs (the library has no checks of its own: devenv build runs them).

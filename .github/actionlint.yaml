@@ -1,0 +1,6 @@
+self-hosted-runner:
+  labels:
+    - depot-ubuntu-latest
+    - depot-ubuntu-latest-16
+    - depot-ubuntu-latest-arm
+    - depot-ubuntu-latest-arm-16

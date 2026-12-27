@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         # 16 CPUs, as the job's DEVENV_MAX_JOBS assumes.
-        runner: [depot-ubuntu-24.04-16, depot-ubuntu-24.04-arm-16]
+        runner: [depot-ubuntu-latest-16, depot-ubuntu-latest-arm-16]
 
     steps:
       - name: Checkout repository
@@ -50,22 +50,22 @@ jobs:
       - name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
         with:
-          cachix-cache: ext-php-rs
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          cachix-cache: ${{ vars.CACHIX_CACHE }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
           cachix-skip-push: ${{ github.event_name == 'pull_request' }}
 
       - name: Build
         run: devenv build
 
       - name: Collect the archives
-        if: matrix.runner == 'depot-ubuntu-24.04-16'
+        if: matrix.runner == 'depot-ubuntu-latest-16'
         run: |
           out=$(devenv build outputs.load-tests | jq -r '."outputs.load-tests"')
           mkdir dist
           cp -rL "$out"/* dist/
 
       - name: Upload the archives
-        if: matrix.runner == 'depot-ubuntu-24.04-16'
+        if: matrix.runner == 'depot-ubuntu-latest-16'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: load-tests
@@ -74,7 +74,7 @@ jobs:
 
   checks:
     name: Checks
-    runs-on: depot-ubuntu-24.04
+    runs-on: depot-ubuntu-latest
     timeout-minutes: 30
 
     steps:
@@ -86,8 +86,8 @@ jobs:
       - name: Set up devenv
         uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
         with:
-          cachix-cache: ext-php-rs
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          cachix-cache: ${{ vars.CACHIX_CACHE }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
           cachix-skip-push: ${{ github.event_name == 'pull_request' }}
 
       # The flake's outputs (the library has no checks of its own: devenv build runs them).
@@ -102,7 +102,7 @@ jobs:
   load:
     name: Load PHP ${{ matrix.php }} ${{ matrix.ts }} ${{ matrix.arch }} ${{ matrix.libc }}
     needs: build
-    runs-on: ${{ matrix.arch == 'arm64' && 'depot-ubuntu-24.04-arm' || 'depot-ubuntu-24.04' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'depot-ubuntu-latest-arm' || 'depot-ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
