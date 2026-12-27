@@ -72,7 +72,7 @@ in
     exec = ''
       set -e
       treefmt --ci
-      actionlint .github/workflows/*.yaml templates/default/.github/workflows/*.yaml
+      actionlint .github/workflows/*.yaml .depot/workflows/*.yaml templates/default/.github/workflows/*.yaml
       shellcheck -x lib/*.sh tests/*.sh
       statix check .
       deadnix --fail .

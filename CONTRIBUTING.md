@@ -119,6 +119,10 @@ extensions'), each extension's `.phpt` tests (`tests/<name>/`), PIE (1.5.5), and
 
 ## CI
 
+GitHub Actions and Depot CI both use the repository variable `CACHIX_CACHE` for the
+cache name (`ext-php-rs`) and the secret `CACHIX_AUTH_TOKEN` for pushes. Configure
+them in both services. Pull requests only read from the cache.
+
 [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml):
 
 - runs `devenv build` on Linux x86_64 and arm64 and on macOS, with ext-php-rs.cachix.org: it
